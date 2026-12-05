@@ -32,3 +32,4 @@ chunk_conformer-logs/all-ckpt/ckpt-122.data-00000-of-00001
 chunk_conformer-logs/all-ckpt/ckpt-122.index
 chunk_conformer-logs/all-ckpt/ckpt-122.data-00000-of-00001.baiduyun.uploading.cfg
 chunk_conformer-logs/
+vad-logs/

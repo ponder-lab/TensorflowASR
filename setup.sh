@@ -17,6 +17,8 @@
 #                                                pinyin_map (dict/pinyin2phone.map), and the shipped
 #                                                dict/pinyin.txt holds no phones, so every
 #                                                utterance was skipped
+#   $AISHELL_DIR/vad_dev_list.txt                the dev list's wav paths alone, for train_vad.py
+#   vad-logs/am_data.yml                         vad/configs/am_data.yml, bounded (see below)
 #   chunk_conformer-logs/chunk_conformerS.yml    asr/configs/chunk_conformerS.yml, unchanged
 # chunk_conformer-logs/ is where train_asr.py saves its checkpoint (all-ckpt/) and where
 # test_chunk_asr.py reads its configs and that checkpoint; it is in this project's .gitignore.
@@ -66,3 +68,21 @@ if [[ ! -s chunk_conformer-logs/am_data.yml ]]; then
 	mv chunk_conformer-logs/am_data.yml.tmp chunk_conformer-logs/am_data.yml
 fi
 [[ -s chunk_conformer-logs/chunk_conformerS.yml ]] || cp asr/configs/chunk_conformerS.yml chunk_conformer-logs/
+
+# train_vad.py reads a plain list of wav paths. It trains and evaluates on the dev speaker's wavs, and
+# writes its checkpoints under vad-logs/streaming-logs, which it resumes from (runs.sh FRESH_DIRS). Its
+# config is vad/configs/am_data.yml with those lists and the outdir, and bounded: two epochs over the
+# dev speaker, with evaluation and a checkpoint every 50 steps (shipped: 10 epochs, every 500 steps).
+[[ -s $AISHELL_DIR/vad_dev_list.txt ]] || { cut -f1 "$AISHELL_DIR/dev_list.txt" > "$AISHELL_DIR/vad_dev_list.txt.tmp" \
+	&& mv "$AISHELL_DIR/vad_dev_list.txt.tmp" "$AISHELL_DIR/vad_dev_list.txt"; }
+mkdir -p vad-logs
+if [[ ! -s vad-logs/am_data.yml ]]; then
+	sed -e "s#^  train_list: .*#  train_list: '$AISHELL_DIR/vad_dev_list.txt'#" \
+		-e "s#^  eval_list: .*#  eval_list: '$AISHELL_DIR/vad_dev_list.txt'#" \
+		-e "s#^  num_epochs: .*#  num_epochs: 2#" \
+		-e "s#^  outdir: .*#  outdir: './vad-logs/streaming-logs'#" \
+		-e "s#^  eval_interval_steps: .*#  eval_interval_steps: 50#" \
+		-e "s#^  save_interval_steps: .*#  save_interval_steps: 50#" \
+		vad/configs/am_data.yml > vad-logs/am_data.yml.tmp
+	mv vad-logs/am_data.yml.tmp vad-logs/am_data.yml
+fi
