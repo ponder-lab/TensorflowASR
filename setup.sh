@@ -71,8 +71,10 @@ fi
 
 # train_vad.py reads a plain list of wav paths. It trains and evaluates on the dev speaker's wavs, and
 # writes its checkpoints under vad-logs/streaming-logs, which it resumes from (runs.sh FRESH_DIRS). Its
-# config is vad/configs/am_data.yml with those lists and the outdir, and bounded: two epochs over the
-# dev speaker, with evaluation and a checkpoint every 50 steps (shipped: 10 epochs, every 500 steps).
+# config is vad/configs/am_data.yml with those lists and the outdir, and bounded: num_epochs 2, i.e.
+# 2 x (354 // 4) = 176 training steps (each sample joins 2-5 wavs, so its own epoch counter runs ahead),
+# with evaluation and a checkpoint every 50 steps (shipped: 10 epochs, every 500 steps). Training stops
+# at the first 50-step boundary past the total, 200.
 [[ -s $AISHELL_DIR/vad_dev_list.txt ]] || { cut -f1 "$AISHELL_DIR/dev_list.txt" > "$AISHELL_DIR/vad_dev_list.txt.tmp" \
 	&& mv "$AISHELL_DIR/vad_dev_list.txt.tmp" "$AISHELL_DIR/vad_dev_list.txt"; }
 mkdir -p vad-logs
