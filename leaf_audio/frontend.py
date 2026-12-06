@@ -166,6 +166,7 @@ class Leaf(tf.keras.models.Model):
 
         self._preemp = preemp
 
+    @tf.function
     def call(self, inputs: tf.Tensor, training: bool = False,**kwargs):
         """Computes the Leaf representation of a batch of waveforms.
 

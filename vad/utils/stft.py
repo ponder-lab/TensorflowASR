@@ -85,6 +85,7 @@ class TFSpectralConvergence():
         """Initialize."""
         super().__init__()
 
+    @tf.function
     def call(self, y_mag, x_mag):
         """Calculate forward propagation.
         Args:
@@ -106,6 +107,7 @@ class TFLogSTFTMagnitude():
         """Initialize."""
         super().__init__()
 
+    @tf.function
     def call(self, y_mag, x_mag):
         """Calculate forward propagation.
         Args:
@@ -136,6 +138,7 @@ class TFSTFT():
         self.spectral_convergenge_loss = TFSpectralConvergence()
         self.log_stft_magnitude_loss = TFLogSTFTMagnitude()
 
+    @tf.function
     def call(self, inputs):
         """Calculate forward propagation.
         Args:

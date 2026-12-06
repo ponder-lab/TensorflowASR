@@ -9,6 +9,7 @@ class GLU(tf.keras.layers.Layer):
         super(GLU, self).__init__(name=name, **kwargs)
         self.axis = axis
 
+    @tf.function
     def call(self, inputs, **kwargs):
         a, b = tf.split(inputs, 2, axis=self.axis)
         b = tf.nn.sigmoid(b)
@@ -69,6 +70,7 @@ class ConvSubsampling(tf.keras.layers.Layer):
         outputs = self.linear(outputs, training=training)
         return self.do(outputs, training=training)
 
+    @tf.function
     def stream_call(self, inputs, sub_cache, training=False):
         # print(inputs.shape,cache.shape)
 
@@ -193,6 +195,7 @@ class ChunkMHSAModule(tf.keras.layers.Layer):
         return mask
 
     # @tf.function(experimental_relax_shapes=True)
+    @tf.function
     def call(self, inputs, mask=None, training=False, **kwargs):
         # outputs = self.pc(inputs)
         mask = self._compute_chunk_mask(inputs, self.win_front, self.win_back)
@@ -203,6 +206,7 @@ class ChunkMHSAModule(tf.keras.layers.Layer):
         outputs = self.res_add([inputs, outputs])
         return outputs
 
+    @tf.function
     def stream_call(self, inputs, cache, mask=None, training=False):
         T = tf.shape(inputs)[1]
         # print(T)
@@ -437,6 +441,7 @@ class ChunkConformerFront(tf.keras.Model):
                                               1])  # ,tf.zeros([B,self.chunk_num//self.reduction_factor//2,self.n_mels//2,self.dmodel])
 
     # @tf.function
+    @tf.function
     def call(self, inputs, training=False):
         outputs = self.mel_layer(inputs, training=training)
 
@@ -444,6 +449,7 @@ class ChunkConformerFront(tf.keras.Model):
 
         return outputs
 
+    @tf.function
     def stream_call(self, inputs, wav_cache, sub_cache):
         training = False
         new_wav_cache = tf.concat([wav_cache, inputs], axis=1)
@@ -519,6 +525,7 @@ class ChunkConformerEncoder(tf.keras.Model):
         return new_mha_caches, new_cnn_caches
 
     # @tf.function
+    @tf.function
     def call(self, inputs, mask=None, training=False, **kwargs):
         outputs = inputs
 
@@ -527,6 +534,7 @@ class ChunkConformerEncoder(tf.keras.Model):
 
         return outputs
 
+    @tf.function
     def stream_call(self, inputs, mha_caches, cnn_caches, **kwargs):
         training = False
         new_mha_caches = []
@@ -629,6 +637,7 @@ class ChunkCTCDecoder(tf.keras.Model):
         return new_mha_caches, new_cnn_caches
 
     # @tf.function
+    @tf.function
     def call(self, inputs, training=None, mask=None):
         outputs = self.project(inputs, training=training)
         for layer in self.decode_layers:
@@ -638,6 +647,7 @@ class ChunkCTCDecoder(tf.keras.Model):
 
     # def stream_call(self,inputs,mha_caches,cnn_caches):
 
+    @tf.function
     def stream_call(self, inputs, mha_caches, cnn_caches, **kwargs):
         training = False
         new_mha_caches = []
@@ -735,6 +745,7 @@ class ContextHelper(tf.keras.Model):
         new_cnn_caches = tf.concat(new_cnn_caches, axis=0)
         return new_mha_caches, new_cnn_caches
 
+    @tf.function
     def call(self, outputs, training=False, mask=None):
 
         for block in self.decode_layers:
@@ -742,11 +753,13 @@ class ContextHelper(tf.keras.Model):
 
         return outputs
 
+    @tf.function
     def phone_call(self, label_gts, training=False):
         outputs = self.sample_helper(label_gts, training=training)
         logits = self(outputs, training=training)
         return outputs, logits
 
+    @tf.function
     def stream_call(self, outputs, mha_caches, cnn_caches):
 
         training = False
@@ -821,6 +834,7 @@ class ChunkConformer(tf.keras.Model):
         decoder_outputs, _ = self.decoder(help_out, training=False)
         return decoder_outputs
 
+    @tf.function
     def picker_stream_predict(self, input_wav, caches):
         front_wav_cache, front_sub_cache, encoder_mha_cache, encoder_cnn_cache, decoder_mha_cache, decoder_cnn_cache, dec_inp = caches
         front_out, front_wav_cache, front_sub_cache = self.front.stream_call(input_wav, front_wav_cache,
@@ -838,6 +852,7 @@ class ChunkConformer(tf.keras.Model):
             decoder_cnn_cache,
             dec_inp)
 
+    @tf.function
     def decoder_stream_predict(self, valid_enc_out, caches):
         helper_mha_cache, helper_cnn_cache, decoder_mha_cache, decoder_cnn_cache, dec_inp = caches
         valid_enc_out, helper_mha_cache, helper_cnn_cache = self.helper.stream_call(valid_enc_out, helper_mha_cache,
@@ -929,6 +944,7 @@ class ChunkConformer(tf.keras.Model):
         feature_outputs = tf.zeros(shape=[0, max_durations, hidden_size], dtype=tf.float32)
         ctc_outputs = tf.zeros(shape=[0, max_durations, ctc_size], dtype=tf.float32)
 
+        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32)])
         def condition(i,
                       batch_size,
                       feature_outputs,
@@ -940,6 +956,7 @@ class ChunkConformer(tf.keras.Model):
                       max_durations):
             return tf.less(i, batch_size)
 
+        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32)])
         def body(i,
                  batch_size,
                  feature_outputs,
@@ -998,6 +1015,7 @@ class ChunkConformer(tf.keras.Model):
         )
         return feature_outputs, ctc_outputs
 
+    @tf.function
     def call(self, inputs, training=False):
         front_out = self.front(inputs, training=training)
         enc_output = self.encoder(front_out, training=training)
@@ -1006,6 +1024,7 @@ class ChunkConformer(tf.keras.Model):
         final_outputs = self.decoder(hidden_output, training=training)
         return final_outputs
 
+    @tf.function
     def ctc_acc(self, labels, y_pred):
         T1 = tf.shape(y_pred)[1]
         T2 = tf.shape(labels)[1]

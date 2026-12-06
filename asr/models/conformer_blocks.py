@@ -15,6 +15,7 @@ class GLU(tf.keras.layers.Layer):
         super(GLU, self).__init__(name=name, **kwargs)
         self.axis = axis
 
+    @tf.function
     def call(self, inputs, **kwargs):
         a, b = tf.split(inputs, 2, axis=self.axis)
         b = tf.nn.sigmoid(b)
@@ -87,6 +88,7 @@ class ConvSubsampling(tf.keras.layers.Layer):
         self.do = tf.keras.layers.Dropout(dropout)
 
     # @tf.function(experimental_relax_shapes=True)
+    @tf.function
     def call(self, inputs, training=False, **kwargs):
         outputs = self.conv1(inputs, training=training)
         outputs = self.conv2(outputs, training=training)
@@ -161,6 +163,7 @@ class MHSAModule(tf.keras.layers.Layer):
         self.res_add = tf.keras.layers.Add()
 
     # @tf.function(experimental_relax_shapes=True)
+    @tf.function
     def call(self, inputs, training=False, **kwargs):
         # outputs = self.pc(inputs)
         outputs = self.ln(inputs, training=training)
@@ -340,6 +343,7 @@ class ConformerEncoder(tf.keras.Model):
         fake=tf.random.uniform([1,16000,1])
         self(fake)
 
+    @tf.function
     def call(self, inputs, training=False, **kwargs):
         if self.add_wav_info:
             mel_inputs=self.mel_layer(inputs)
@@ -416,6 +420,7 @@ class CTCDecoder(tf.keras.Model):
         fake=tf.random.uniform([1,10,self.dmodel])
         self(fake)
 
+    @tf.function
     def call(self, inputs, training=None, mask=None):
         outputs=self.project(inputs,training=training)
         for layer in self.decode_layers:
@@ -543,6 +548,7 @@ class Translator(tf.keras.Model):
         self([fake_a,fake_b])
 
 
+    @tf.function
     def call(self, x, training=None, mask=None):
         inputs, enc=x
         outputs=self.inp_embedding(inputs,training=training)

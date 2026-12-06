@@ -23,6 +23,7 @@ def positional_encoding(position, d_model):
     return tf.cast(pos_encoding, dtype=tf.float32)
 
 
+@tf.function(input_signature=[tf.TensorSpec(shape=(1, 64), dtype=tf.int32)])
 def create_padding_mask(seq):
     seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
     # seq_pad = tf.clip_by_value(seq_pad,0.,1.)
@@ -37,6 +38,7 @@ def create_look_ahead_mask(size):
     return mask  # (seq_len, seq_len)
 
 
+@tf.function
 def scaled_dot_product_attention(q, k, v, mask):
     """Calculate the attention weights.
     q, k, v must have matching leading dimensions.
@@ -98,6 +100,7 @@ class MultiHeadAttention(tf.keras.layers.Layer):
         x = tf.reshape(x, (batch_size, -1, self.num_heads, self.depth))
         return tf.transpose(x, perm=[0, 2, 1, 3])
 
+    @tf.function
     def call(self, v, k, q,mask):
         batch_size = tf.shape(q)[0]
 
@@ -146,6 +149,7 @@ class EncoderLayer(tf.keras.layers.Layer):
         self.dropout2 = tf.keras.layers.Dropout(rate)
 
         self.mask=None
+    @tf.function
     def call(self, x, mask,training=False):
 
         attn_output, _ = self.mha(x, x, x,mask)  # (batch_size, input_seq_len, d_model)
@@ -216,6 +220,7 @@ class Encoder(tf.keras.layers.Layer):
 
 
     # @tf.function( experimental_relax_shapes=True)
+    @tf.function
     def call(self, x, mask,training=False):
         seq_len = tf.shape(x)[1]
 
@@ -282,6 +287,7 @@ class PuncTransformer(tf.keras.Model):
 
         self([x,mask])
 
+    @tf.function
     def decoder_part(self, enc_output, mask,training=False):
         bert_out= self.to_bert_embedding_projecter(enc_output)
         x=self.to_hidden_state(bert_out)
@@ -289,6 +295,7 @@ class PuncTransformer(tf.keras.Model):
             x = layer(x, mask,training)
         bd_output=self.final_bd_layer(x)
         return bd_output,bert_out
+    @tf.function
     def call(self,inputs,training=False,**kwargs):
         inp, mask=inputs
         enc_output = self.encoder(inp,mask,training=training)  # (batch_size, inp_seq_len, d_model)

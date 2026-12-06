@@ -25,12 +25,14 @@ from leaf_audio import impulse_responses
 from leaf_audio import utils
 
 
+@tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32)])
 def upper_power_of_2(length: tf.Tensor):
     length = tf.cast(length, dtype=tf.float32)
     new_length = 2 ** tf.math.ceil(tf.math.log(length) / tf.math.log(2.))
     return tf.cast(new_length, dtype=tf.int32)
 
 
+@tf.function
 def fft_conv1d(inputs: tf.Tensor, filters: tf.Tensor):
     """FFT based convolution in 1D.
 
@@ -142,6 +144,7 @@ class GaborConstraint(tf.keras.constraints.Constraint):
         """
         self._kernel_size = kernel_size
 
+    @tf.function(input_signature=[tf.TensorSpec(shape=(None, 2), dtype=tf.float32)])
     def __call__(self, kernel):
         mu_lower = 0.
         mu_upper = math.pi
@@ -181,6 +184,7 @@ class GaborConv1D(tf.keras.layers.Layer):
         if self._use_bias:
             self._bias = self.add_weight(name='bias', shape=(self._filters * 2,))
 
+    @tf.function
     def call(self, inputs,**kwargs):
         kernel = self._kernel.constraint(self._kernel)
         if self._sort_filters:
