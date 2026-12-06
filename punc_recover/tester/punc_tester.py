@@ -37,6 +37,7 @@ class PuncTester(BaseTester):
         seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
         return seq_pad[:, tf.newaxis, tf.newaxis, :]  # (batch_size, 1, 1, seq_len)
 
+    @tf.function
     def classes_acc(self, real, pred):
         mask = tf.math.logical_not(tf.math.equal(real, 0))
         accs = tf.keras.metrics.sparse_categorical_accuracy(real,pred)

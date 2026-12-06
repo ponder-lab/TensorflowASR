@@ -86,6 +86,7 @@ def merge_features_to_channels(x):
     return tf.keras.layers.Reshape([-1, f * c])(x)
 
 
+@tf.function
 def merge_two_last_dims(x):
     b, _, f, c = shape_list(x)
     return tf.reshape(x, shape=[b, -1, f * c])

@@ -49,6 +49,7 @@ class ExponentialMovingAverage(tf.keras.layers.Layer):
             initializer=tf.keras.initializers.Constant(self._coeff_init),
             trainable=self._trainable)
 
+    @tf.function
     def call(self, inputs: tf.Tensor, initial_state: tf.Tensor):
         """Inputs is of shape [batch, seq_length, num_filters]."""
         x = tf.transpose(inputs, (1, 0, 2))
@@ -137,6 +138,7 @@ class PCENLayer(tf.keras.layers.Layer):
                 return_sequences=True,
                 trainable=False)
 
+    @tf.function
     def call(self, inputs):
         alpha = tf.math.minimum(self.alpha, 1.0)
         root = tf.math.maximum(self.root, 1.0)
@@ -193,6 +195,7 @@ class SpecAugment(tf.keras.layers.Layer):
         spec_augment_params.name = 'SpecAugmentLayer'
         self.spec_augment_layer = spec_augment_params.Instantiate()
 
+    @tf.function
     def call(self, inputs):
         batch_size = tf.shape(inputs)[0]
         num_time_bins = tf.shape(inputs)[1]
