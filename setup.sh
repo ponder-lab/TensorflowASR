@@ -88,3 +88,42 @@ if [[ ! -s vad-logs/am_data.yml ]]; then
 		vad/configs/am_data.yml > vad-logs/am_data.yml.tmp
 	mv vad-logs/am_data.yml.tmp vad-logs/am_data.yml
 fi
+
+# train_punc.py trains its punctuation transformer against features from Google's Chinese BERT-Base
+# (chinese_L-12_H-768_A-12, the `zh-bert-crf` asset's archive), on sentences from the Leipzig Corpora
+# Collection's zho-cn_web_2015_10K (the `leipzig-zho` asset). Its data loader silently drops every
+# sentence holding a character outside its vocabularies (punc_recover/configs/dict/lm_tokens_ch.txt and
+# lm_tokens_bd.txt) and then yields a batch short of batch_size, which the dataset rejects, so the lists
+# hold only the 1,079 sentences that pass: the last 160 for evaluation, the rest for training.
+# punc-logs/data.yml is punc_recover/configs/data.yml with those lists, the checkpoint's paths, the
+# optimizer keys PuncTrainer.compile reads (lr, beta1, beta2; shipped: learning_rate, beta_1, beta_2)
+# and the outdir punc-logs/out, which train_punc.py resumes from (runs.sh FRESH_DIRS). Bounded: 1 epoch
+# (shipped: 200), i.e. 919 // 32 = 28 steps, which the trainer runs in chunks of 12 until it passes, 36.
+ZH_BERT_ZIP="${ZH_BERT_ZIP:-$HOME/.cache/python-subjects/assets/zh-bert-crf/chinese_L-12_H-768_A-12.zip}"
+LEIPZIG_DIR="${LEIPZIG_DIR:-$HOME/.cache/python-subjects/assets/leipzig-zho}"
+mkdir -p punc-logs
+[[ -s punc-logs/chinese_L-12_H-768_A-12/bert_model.ckpt.index ]] || "${PYTHON:-python3}" -c \
+	'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$ZH_BERT_ZIP" punc-logs
+if [[ ! -s punc-logs/data.yml ]]; then
+	[[ -s $LEIPZIG_DIR/zho-cn_web_2015_10K/zho-cn_web_2015_10K-sentences.txt ]] \
+		|| tar -xzf "$LEIPZIG_DIR/zho-cn_web_2015_10K.tar.gz" -C "$LEIPZIG_DIR"
+	"${PYTHON:-python3}" - "$LEIPZIG_DIR/zho-cn_web_2015_10K/zho-cn_web_2015_10K-sentences.txt" <<'PY'
+import sys, yaml
+vocab = {l.strip() for f in ("lm_tokens_ch.txt", "lm_tokens_bd.txt")
+         for l in open(f"punc_recover/configs/dict/{f}", encoding="utf-8") if l.strip()}
+sentences = [l.split("\t", 1)[1].strip() for l in open(sys.argv[1], encoding="utf-8")]
+kept = [s for s in sentences if s and all(c in vocab for c in s)]
+assert len(kept) == 1079, len(kept)
+open("punc-logs/train.list", "w", encoding="utf-8").write("\n".join(kept[:-160]) + "\n")
+open("punc-logs/eval.list", "w", encoding="utf-8").write("\n".join(kept[-160:]) + "\n")
+c = yaml.safe_load(open("punc_recover/configs/data.yml", encoding="utf-8"))
+o = c["optimizer_config"]
+c["optimizer_config"] = {"lr": o["learning_rate"], "beta1": o["beta_1"], "beta2": o["beta_2"], "epsilon": o["epsilon"]}
+c["running_config"].update(train_list="./punc-logs/train.list", eval_list="./punc-logs/eval.list",
+                           num_epochs=1, outdir="./punc-logs/out")
+b = "./punc-logs/chinese_L-12_H-768_A-12"
+c["bert"] = {"config_json": f"{b}/bert_config.json", "bert_ckpt": f"{b}/bert_model.ckpt", "bert_vocab": f"{b}/vocab.txt"}
+yaml.safe_dump(c, open("punc-logs/data.yml.tmp", "w", encoding="utf-8"), allow_unicode=True, sort_keys=False)
+PY
+	mv punc-logs/data.yml.tmp punc-logs/data.yml
+fi

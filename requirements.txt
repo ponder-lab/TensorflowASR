@@ -13,3 +13,4 @@ tqdm
 colorama
 matplotlib
 kapre
+keras-bert==0.89.0
