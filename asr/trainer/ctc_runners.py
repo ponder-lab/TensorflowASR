@@ -45,7 +45,7 @@ class CTCTrainer(BaseTrainer):
             "translate_loss": tf.keras.metrics.Mean("translate_loss", dtype=tf.float32),
         }
 
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=None, dtype=tf.int32)])
+    @tf.function(reduce_retracing=True)
     def ctc_acc(self, labels, y_pred):
         T1 = tf.shape(y_pred)[1]
         T2 = tf.shape(labels)[1]
@@ -68,7 +68,7 @@ class CTCTrainer(BaseTrainer):
         y_pred=tf.cast(tf.argmax(y_pred,-1),tf.float32)
         acc=tf.cast(label==y_pred[:,:length],tf.float32)
         return tf.reduce_sum(acc*need)/(tf.reduce_sum(need)+1e-6)
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32)])
+    @tf.function(reduce_retracing=True)
     def mask_loss(self,label,y_pred):
 
         need=tf.cast(tf.where(label==0,0,1),tf.float32)

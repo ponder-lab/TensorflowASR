@@ -23,7 +23,7 @@ def positional_encoding(position, d_model):
     return tf.cast(pos_encoding, dtype=tf.float32)
 
 
-@tf.function(input_signature=[tf.TensorSpec(shape=(1, 64), dtype=tf.int32)])
+@tf.function(reduce_retracing=True)
 def create_padding_mask(seq):
     seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
     # seq_pad = tf.clip_by_value(seq_pad,0.,1.)

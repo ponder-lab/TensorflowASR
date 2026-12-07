@@ -228,7 +228,7 @@ class SwitchNormalization(Layer):
 
             return normalize_func(mean_batch, variance_batch)
 
-        @function(input_signature=[TensorSpec(shape=(None,), dtype=float32), TensorSpec(shape=(None,), dtype=float32)])
+        @function(reduce_retracing=True)
         def normalize_func(mean_batch, variance_batch):
             mean_batch = K.reshape(mean_batch, broadcast_shape)
             variance_batch = K.reshape(variance_batch, broadcast_shape)

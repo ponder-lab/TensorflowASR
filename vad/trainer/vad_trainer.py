@@ -39,7 +39,7 @@ class VADTrainer(BaseTrainer):
 
         }
 
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None, 1), dtype=tf.float32)])
+    @tf.function(reduce_retracing=True)
     def mask_loss(self,y,pred):
         loss=tf.losses.binary_crossentropy(y,pred,True)
         one=tf.squeeze(y,-1)

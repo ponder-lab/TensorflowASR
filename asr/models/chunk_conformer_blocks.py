@@ -944,7 +944,7 @@ class ChunkConformer(tf.keras.Model):
         feature_outputs = tf.zeros(shape=[0, max_durations, hidden_size], dtype=tf.float32)
         ctc_outputs = tf.zeros(shape=[0, max_durations, ctc_size], dtype=tf.float32)
 
-        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32)])
+        @tf.function(reduce_retracing=True)
         def condition(i,
                       batch_size,
                       feature_outputs,
@@ -956,7 +956,7 @@ class ChunkConformer(tf.keras.Model):
                       max_durations):
             return tf.less(i, batch_size)
 
-        @tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None, 144), dtype=tf.float32), tf.TensorSpec(shape=(None, None, None), dtype=tf.float32), tf.TensorSpec(shape=(None, None), dtype=tf.int32), tf.TensorSpec(shape=(), dtype=tf.int32)])
+        @tf.function(reduce_retracing=True)
         def body(i,
                  batch_size,
                  feature_outputs,

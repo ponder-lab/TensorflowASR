@@ -25,7 +25,7 @@ from leaf_audio import impulse_responses
 from leaf_audio import utils
 
 
-@tf.function(input_signature=[tf.TensorSpec(shape=(), dtype=tf.int32)])
+@tf.function(reduce_retracing=True)
 def upper_power_of_2(length: tf.Tensor):
     length = tf.cast(length, dtype=tf.float32)
     new_length = 2 ** tf.math.ceil(tf.math.log(length) / tf.math.log(2.))
@@ -144,7 +144,7 @@ class GaborConstraint(tf.keras.constraints.Constraint):
         """
         self._kernel_size = kernel_size
 
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, 2), dtype=tf.float32)])
+    @tf.function(reduce_retracing=True)
     def __call__(self, kernel):
         mu_lower = 0.
         mu_upper = math.pi

@@ -23,7 +23,7 @@ class PuncTrainer(BaseTrainer):
         self.vocab_featurizer = TextFeaturizer(config['punc_vocab'])
         self.bd_featurizer = TextFeaturizer(config['punc_biaodian'])
         self.opt_config = config['optimizer_config']
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None), dtype=tf.int32)])
+    @tf.function(reduce_retracing=True)
     def creat_mask(self, seq):
         seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
         return seq_pad[:, tf.newaxis, tf.newaxis, :]  # (batch_size, 1, 1, seq_len)
@@ -91,7 +91,7 @@ class PuncTrainer(BaseTrainer):
         self.eval_metrics['bd_acc'].update_state(self.classes_acc(tar_bd,pred_bd))
 
 
-    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None, 768), dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.float32)])
+    @tf.function(reduce_retracing=True)
     def bert_feature_loss(self, real, pred):
         T1=tf.shape(real)[1]
         T2=tf.shape(pred)[1]
