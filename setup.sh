@@ -11,7 +11,7 @@
 #                                                utterance that has a transcript (README, Usage 1),
 #                                                the transcript's word spaces removed
 #   chunk_conformer-logs/am_data.yml             asr/configs/chunk_data.yml with train_list and
-#                                                eval_list pointing at those lists, num_epochs 5, and
+#                                                eval_list pointing at those lists, num_epochs 10, and
 #                                                inp_config's vocabulary dict/phone.txt: the loader
 #                                                maps each transcript's pinyin to phones through
 #                                                pinyin_map (dict/pinyin2phone.map), and the shipped
@@ -23,10 +23,13 @@
 # chunk_conformer-logs/ is where train_asr.py saves its checkpoint (all-ckpt/) and where
 # test_chunk_asr.py reads its configs and that checkpoint; it is in this project's .gitignore.
 #
-# Bounded: 20 training speakers (S0002-S0021) and 1 dev speaker (S0724), five epochs. The full corpus is
+# Bounded: 20 training speakers (S0002-S0021) and 1 dev speaker (S0724), ten epochs. The full corpus is
 # 340 training speakers. test_chunk_asr.py needs a model trained enough that its feature_pick selects
-# frames: after one epoch over 5 speakers it selected none.
-# Idempotent: an extracted speaker, the lists and the configs are kept and not redone.
+# frames: after one epoch over 5 speakers it selected none, and after five epochs over these 20 a run
+# under the harness's seed selected none on all three arms. Ten epochs passed every run tried (12, two
+# of them under that seed).
+# Idempotent: an extracted speaker, the lists and chunk_conformerS.yml are kept and not redone;
+# am_data.yml is rewritten, the same each time, so a changed bound reaches an existing one.
 
 set -euo pipefail
 
@@ -59,14 +62,14 @@ write_list "$AISHELL_DIR/train_list.txt" train $TRAIN_SPEAKERS
 write_list "$AISHELL_DIR/dev_list.txt" dev $DEV_SPEAKERS
 
 mkdir -p chunk_conformer-logs
-if [[ ! -s chunk_conformer-logs/am_data.yml ]]; then
+{
 	sed -e "s#^  train_list: .*#  train_list: '$AISHELL_DIR/train_list.txt'#" \
 		-e "s#^  eval_list: .*#  eval_list: '$AISHELL_DIR/dev_list.txt'#" \
-		-e "s#^  num_epochs: .*#  num_epochs: 5#" \
+		-e "s#^  num_epochs: .*#  num_epochs: 10#" \
 		-e "/^inp_config:/,/^tar_config:/ s#dict/pinyin.txt#dict/phone.txt#" \
 		asr/configs/chunk_data.yml > chunk_conformer-logs/am_data.yml.tmp
 	mv chunk_conformer-logs/am_data.yml.tmp chunk_conformer-logs/am_data.yml
-fi
+}
 [[ -s chunk_conformer-logs/chunk_conformerS.yml ]] || cp asr/configs/chunk_conformerS.yml chunk_conformer-logs/
 
 # train_vad.py reads a plain list of wav paths. It trains and evaluates on the dev speaker's wavs, and
