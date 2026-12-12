@@ -9,6 +9,8 @@ from asr.dataloaders.chunk_dataloader import Chunk_DataLoader
 from asr.trainer import ctc_runners
 from asr.models.chunk_conformer_blocks import ChunkConformer
 from utils.user_config import UserConfig
+from scripts.utils import write_csv
+import timeit
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 # os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
@@ -33,6 +35,54 @@ class CustomSchedule(tf.keras.optimizers.schedules.LearningRateSchedule):
         arg2 = step * (self.warmup_steps ** -1.5)
 
         return tf.math.rsqrt(self.d_model) * tf.math.minimum(arg1, arg2)
+
+
+class SkippedTime(tf.keras.callbacks.Callback):
+    """Accumulates the time of the callbacks listed between a start marker and its end marker.
+
+    Keras calls each hook on the callbacks in list order, so the start marker reads the clock before
+    the bracketed callbacks run and the end marker adds the time since to the start marker's
+    skipped_time. It brackets each hook the bracketed callbacks write files in, among them the end of
+    a training batch, where TensorBoard writes the training graph after the first batch.
+    """
+
+    def __init__(self, start=None):
+        super().__init__()
+        self._supports_tf_logs = True  # take the logs as they come, adding no conversion of them
+        self.start = start
+        self.skipped_time = 0
+        self.io_time = None
+
+    def _mark(self):
+        if self.start is None:
+            self.io_time = timeit.default_timer()
+        else:
+            self.start.skipped_time += timeit.default_timer() - self.start.io_time
+
+    def set_model(self, model):
+        super().set_model(model)
+        self._mark()
+
+    def on_train_begin(self, logs=None):
+        self._mark()
+
+    def on_train_end(self, logs=None):
+        self._mark()
+
+    def on_epoch_begin(self, epoch, logs=None):
+        self._mark()
+
+    def on_epoch_end(self, epoch, logs=None):
+        self._mark()
+
+    def on_train_batch_end(self, batch, logs=None):
+        self._mark()
+
+    def on_test_begin(self, logs=None):
+        self._mark()
+
+    def on_test_end(self, logs=None):
+        self._mark()
 
 
 class AM_Trainer():
@@ -97,19 +147,31 @@ class AM_Trainer():
             else:
                 return 2e-5
 
+        # The checkpoint and TensorBoard callbacks write files; the markers around them measure the time
+        # their hooks take, which the timing subtracts.
+        io_start = SkippedTime()
+        io_end = SkippedTime(io_start)
         callbacks = [
+            io_start,
             tf.keras.callbacks.ModelCheckpoint(
                 os.path.join(self.config["running_config"]['outdir'], 'all-ckpt', 'ckpt-{epoch}'),
                 save_weights_only=True),
             tf.keras.callbacks.TensorBoard(log_dir=os.path.join(self.running_config['outdir'], 'tensorboard')),
+            io_end,
             tf.keras.callbacks.LearningRateScheduler(decay),
         ]
         if len(gpus)>1:
             logging.warning('The training is currently being performed on a single machine using multiple cards.'
                             'Initialization will take approximately 10-20 minutes, please be patient. '
                             'Alternatively, you can set up single-card training to quickly debug issues.')
+        start_time = timeit.default_timer()
         self.runner.fit(x=self.train_dg, epochs=self.config["running_config"]["num_epochs"], callbacks=callbacks,
                         shuffle=False, workers=10, use_multiprocessing=True, validation_data=self.test_dg)
+        time = timeit.default_timer() - start_time - io_start.skipped_time
+        # The text head's CTC loss and accuracy (train_step), after the last epoch.
+        write_csv(__file__, len(self.runner.history.epoch),
+                  float(self.runner.history.history["txt_acc"][-1]),
+                  float(self.runner.history.history["txt_loss"][-1]), time)
         logging.info('Finish training!')
     def ohters_train(self):
         option = tf.data.Options()
