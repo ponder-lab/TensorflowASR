@@ -11,6 +11,8 @@ from asr.models.chunk_conformer_blocks import (
 from utils.speech_featurizers import SpeechFeaturizer
 from utils.text_featurizers import TextFeaturizer
 from utils.user_config import UserConfig
+from scripts.utils import write_csv
+import timeit
 
 logging.basicConfig(
     level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -292,7 +294,10 @@ if __name__ == "__main__":
     )
     asr = ASR(am_config)
 
+    # Timed: the streaming recognition alone; the ONNX conversion and its test below are not.
+    start_time = timeit.default_timer()
     asr.stream_call('./asr/BAC009S0764W0121.wav')
+    write_csv(__file__, time=timeit.default_timer() - start_time)
     print('convert to onnx...')
     asr.convert_to_onnx('./onnx_models')
     print('convert success....')
