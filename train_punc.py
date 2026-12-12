@@ -3,6 +3,8 @@ from punc_recover.trainer import punc_trainer
 from punc_recover.dataloaders.punc_dataloader import Punc_DataLoader
 import tensorflow as tf
 import logging
+from scripts.utils import write_csv
+import timeit
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 class Punc_Trainer():
     def __init__(self,config,):
@@ -24,12 +26,21 @@ class Punc_Trainer():
                                                        args=(False,)).with_options(option)
         self.runner.set_datasets(train_datasets, eval_datasets)
         logging.warning('Training Start, first 5 steps will be slow........')
+        start_time = timeit.default_timer()
+        skipped_time = 0
         while 1:
             self.runner.fit(epoch=self.dg.epochs)
             if self.runner._finished():
+                io_time = timeit.default_timer()
                 self.runner.save_checkpoint()
+                skipped_time += timeit.default_timer() - io_time
                 logging.info('Finish training!')
                 break
+        time = timeit.default_timer() - start_time - skipped_time
+        # The punctuation head's loss and accuracy, averaged over the steps run (the metrics are reset
+        # only at log_interval_steps, which the bounded run does not reach).
+        write_csv(__file__, self.runner.steps, float(self.runner.train_metrics["bd_acc"].result()),
+                  float(self.runner.train_metrics["bd_loss"].result()), time)
 if __name__ == '__main__':
     import argparse
     parse = argparse.ArgumentParser()
