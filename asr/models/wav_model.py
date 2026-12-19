@@ -17,6 +17,7 @@ class TFReflectionPad1d(tf.keras.layers.Layer):
         self.padding_size = padding_size
         self.padding_type = padding_type
 
+    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None, None), dtype=tf.float32)])
     def call(self, x):
         """Calculate forward propagation.
         Args:

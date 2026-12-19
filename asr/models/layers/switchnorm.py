@@ -5,6 +5,7 @@ from tensorflow.keras import constraints
 from tensorflow.keras import backend as K
 
 from tensorflow.keras.layers import BatchNormalization
+from tensorflow import function, TensorSpec, float32
 
 
 class SwitchNormalization(Layer):
@@ -227,6 +228,7 @@ class SwitchNormalization(Layer):
 
             return normalize_func(mean_batch, variance_batch)
 
+        @function(input_signature=[TensorSpec(shape=(None,), dtype=float32), TensorSpec(shape=(None,), dtype=float32)])
         def normalize_func(mean_batch, variance_batch):
             mean_batch = K.reshape(mean_batch, broadcast_shape)
             variance_batch = K.reshape(variance_batch, broadcast_shape)
