@@ -61,7 +61,7 @@ class CTCTrainer(BaseTrainer):
 
         accs = tf.reduce_sum(value*mask, -1) / (tf.reduce_sum(mask, -1) + 1e-6)
         return accs
-    @tf.function
+    @tf.function(reduce_retracing=True)
     def translate_acc(self,label,y_pred,length):
         need=tf.cast(tf.where(label==0,0,1),tf.float32)
         label=tf.cast(label,tf.float32)

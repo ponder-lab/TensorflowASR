@@ -4,7 +4,7 @@ import os
 from punc_recover.models.punc_transformer import PuncTransformer, tf
 from utils.text_featurizers import TextFeaturizer
 from utils.user_config import UserConfig
-from tensorflow import function
+from tensorflow import function, TensorSpec, int32
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 
@@ -17,7 +17,7 @@ class Punc():
         self.bd_featurizer = TextFeaturizer(config['punc_biaodian'])
         self.compile()
 
-    @function
+    @function(reduce_retracing=True)
     def creat_mask(self, seq):
         seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
         return seq_pad[:, tf.newaxis, tf.newaxis, :]  # (batch_size, 1, 1, seq_len)
