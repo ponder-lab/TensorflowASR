@@ -195,7 +195,6 @@ class SpecAugment(tf.keras.layers.Layer):
         spec_augment_params.name = 'SpecAugmentLayer'
         self.spec_augment_layer = spec_augment_params.Instantiate()
 
-    @tf.function
     def call(self, inputs):
         batch_size = tf.shape(inputs)[0]
         num_time_bins = tf.shape(inputs)[1]

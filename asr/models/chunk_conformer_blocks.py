@@ -157,6 +157,7 @@ class ChunkMHSAModule(tf.keras.layers.Layer):
     def init_cache(self, B):
         return tf.zeros([B, 0, self.d_model])
 
+    @tf.function
     def _compute_chunk_mask(self, query, win_front, win_back):
         # win_front-=1
         q_seq_length = tf.shape(query)[1]
