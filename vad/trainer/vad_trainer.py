@@ -39,6 +39,7 @@ class VADTrainer(BaseTrainer):
 
         }
 
+    @tf.function
     def mask_loss(self,y,pred):
         loss=tf.losses.binary_crossentropy(y,pred,True)
         one=tf.squeeze(y,-1)

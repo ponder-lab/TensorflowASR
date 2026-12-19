@@ -41,6 +41,7 @@ class PositionalEncoding(tf.keras.layers.Layer):
                  **kwargs):
         super(PositionalEncoding, self).__init__(name=name, **kwargs)
 
+    @tf.function
     def call(self, inputs, **kwargs):
         # inputs shape [B, T, V]
         _, max_sequence_length, size = shape_list(inputs)

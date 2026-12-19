@@ -132,6 +132,7 @@ class GaussianLowpass(tf.keras.layers.Layer):
             regularizer=self.kernel_regularizer,
             trainable=self.trainable)
 
+    @tf.function
     def call(self, inputs):
         kernel = impulse_responses.gaussian_lowpass(self.kernel, self.kernel_size)
         outputs = tf.expand_dims(inputs, axis=1)
