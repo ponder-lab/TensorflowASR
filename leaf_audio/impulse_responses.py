@@ -23,6 +23,7 @@ def amplitude(filters: tf.Tensor, i: int) -> float:
     return tf.math.abs(tf.signal.fftshift(tf.signal.fft(filters[:, i])))
 
 
+@tf.function
 def gabor_impulse_response(t: tf.Tensor, center: tf.Tensor,
                            fwhm: tf.Tensor) -> tf.Tensor:
     """Computes the gabor impulse response."""

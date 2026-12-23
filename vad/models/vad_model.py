@@ -27,6 +27,7 @@ class CNN_Online_VAD(tf.keras.Model):
         fake = tf.random.uniform([1, 80, self.frame])
         self(fake)
 
+    @tf.function
     def call(self,
              inputs,
              training=True,
@@ -80,6 +81,7 @@ class CNN_Offline_VAD(tf.keras.Model):
         fake = tf.random.uniform([1, 80, self.frame])
         self(fake)
 
+    @tf.function
     def call(self,
              inputs,
              training=False,
