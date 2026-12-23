@@ -97,6 +97,7 @@ class Spectrogram(Layer):
         base_config = super(Spectrogram, self).get_config()
         return dict(list(base_config.items()) + list(config.items()))
 
+    @tf.function
     def _spectrogram_mono(self, x):
         '''x.shape : (None, 1, len_src),
         returns 2D batch of a mono power-spectrogram'''
@@ -170,6 +171,7 @@ class Melspectrogram(Spectrogram):
         else:
             return input_shape[0], self.n_mels, self.n_frame, self.n_ch
 
+    @tf.function
     def call(self, x):
         power_spectrogram = super(Melspectrogram, self).call(x)
 

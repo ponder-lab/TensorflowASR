@@ -23,6 +23,7 @@ class PuncTrainer(BaseTrainer):
         self.vocab_featurizer = TextFeaturizer(config['punc_vocab'])
         self.bd_featurizer = TextFeaturizer(config['punc_biaodian'])
         self.opt_config = config['optimizer_config']
+    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None), dtype=tf.int32)])
     def creat_mask(self, seq):
         seq_pad = tf.cast(tf.equal(seq, 0), tf.float32)
         return seq_pad[:, tf.newaxis, tf.newaxis, :]  # (batch_size, 1, 1, seq_len)
@@ -90,6 +91,7 @@ class PuncTrainer(BaseTrainer):
         self.eval_metrics['bd_acc'].update_state(self.classes_acc(tar_bd,pred_bd))
 
 
+    @tf.function(input_signature=[tf.TensorSpec(shape=(None, None, 768), dtype=tf.float32), tf.TensorSpec(shape=None, dtype=tf.float32)])
     def bert_feature_loss(self, real, pred):
         T1=tf.shape(real)[1]
         T2=tf.shape(pred)[1]
@@ -101,6 +103,7 @@ class PuncTrainer(BaseTrainer):
         loss *= mask
         return tf.reduce_mean(tf.reduce_sum(loss,-1) / (tf.reduce_sum(mask,-1) + 1e-6),-1,True)
 
+    @tf.function
     def classes_loss(self, real, pred):
         mask = tf.math.logical_not(tf.math.equal(real, 0))
         loss = tf.keras.losses.sparse_categorical_crossentropy(real, pred,True)
@@ -115,6 +118,7 @@ class PuncTrainer(BaseTrainer):
         return final+final2
 
 
+    @tf.function
     def classes_acc(self, real, pred):
         mask = tf.math.logical_not(tf.math.equal(real, 0))
         accs = tf.keras.metrics.sparse_categorical_accuracy(real,pred)
